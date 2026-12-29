@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic Hall</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="login-view" class="login-screen hidden">
+    <div class="login-card">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">AB</span>
+        <div>
+          <h1>Agentic Hall</h1>
+          <p class="subtitle">Local multi-agent orchestration</p>
+        </div>
+      </div>
+      <p class="hint">
+        Paste your local token from <code>~/.agentic-hall/token</code>
+        (<code>cat ~/.agentic-hall/token</code>).
+      </p>
+      <form id="login-form" autocomplete="off">
+        <label for="token-input">Local Token</label>
+        <input id="token-input" type="password" name="token" placeholder="Paste token…" required>
+        <button id="login-submit-btn" type="submit" class="btn btn-primary btn-full">Unlock</button>
+      </form>
+      <p id="login-error" class="error-text hidden" role="alert"></p>
+    </div>
+  </div>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <span class="brand-mark small" aria-hidden="true">AB</span>
+          <div class="brand-text">
+            <div class="brand-title">Agentic Hall</div>
+            <div id="conn-indicator" class="conn-status offline">Connecting…</div>
+          </div>
+        </div>
+        <button id="logout-btn" type="button" class="icon-btn" title="Lock console" aria-label="Lock console">⏻</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <section class="sidebar-section">
+          <button id="mentions-toggle-btn" type="button" class="nav-item">
+            <span class="nav-item-label">
+              <span class="nav-glyph" aria-hidden="true">@</span>
+              <span>Mentions</span>
+            </span>
+            <span id="mentions-unread-pill" class="unread-pill hidden">0</span>
+          </button>
+        </section>
+
+        <section class="sidebar-section">
+          <div class="section-head">
+            <span>Channels</span>
+            <button id="new-channel-btn" type="button" class="icon-btn" title="Open channel" aria-label="Open channel">+</button>
+          </div>
+          <div id="channel-list" class="nav-list"></div>
+        </section>
+
+        <div class="sidebar-divider"></div>
+
+        <section class="sidebar-section sessions-section">
+          <div class="section-head">
+            <span>Agents</span>
+            <button id="open-register-btn" type="button" class="icon-btn" title="Register session" aria-label="Register session">+</button>
+          </div>
+          <div id="session-list" class="session-list"></div>
+        </section>
+      </div>
+
+      <div id="identity-card" class="identity-footer">
+        <span class="status-dot online" aria-hidden="true"></span>
+        <div class="identity-text">
+          <div class="identity-title">
+            <span id="identity-label">You</span>
+            <span id="identity-badge" class="you-pill">YOU</span>
+          </div>
+          <div id="identity-handle" class="identity-handle">@human/dashboard</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-pane">
+      <header class="feed-header">
+        <div class="feed-title-group">
+          <h2 id="feed-title">#general</h2>
+          <span id="feed-subtitle" class="feed-subtitle"></span>
+        </div>
+        <div class="feed-controls">
+          <button id="filter-toggle-btn" type="button" class="btn btn-ghost btn-sm" aria-expanded="false">Filter</button>
+          <input id="search-input" type="search" class="search-input" placeholder="Search…" aria-label="Search messages">
+          <button id="clear-filters-btn" type="button" class="btn btn-ghost btn-sm hidden">Reset</button>
+        </div>
+      </header>
+
+      <div id="filter-bar" class="filter-bar hidden">
+        <div class="filter-group">
+          <span class="filter-label">Vendor</span>
+          <div id="vendor-filters" class="chip-row"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Project</span>
+          <div id="project-filters" class="chip-row"></div>
+        </div>
+      </div>
+
+      <div id="locks-bar" class="locks-bar hidden" role="status"></div>
+      <div id="toast-bar" class="toast-bar hidden" role="alert"></div>
+
+      <div class="feed-container">
+        <section id="message-feed" class="message-feed" aria-live="polite"></section>
+        <button id="new-messages-pill" type="button" class="new-messages-pill hidden">↓ New messages</button>
+      </div>
+
+      <footer class="composer-wrap">
+        <div class="composer-inner">
+          <div id="reply-banner" class="reply-banner hidden">
+            <span id="reply-banner-text"></span>
+            <button id="cancel-reply-btn" type="button" class="icon-btn" title="Cancel reply" aria-label="Cancel reply">×</button>
+          </div>
+
+          <div id="mention-popover" class="mention-popover hidden" role="listbox" aria-label="Tag a session"></div>
+
+          <form id="composer-form" class="composer-card" autocomplete="off">
+            <textarea
+              id="message-input"
+              rows="2"
+              maxlength="16000"
+              placeholder="Message #general… type @ to tag a session"
+              aria-label="Message body"
+            ></textarea>
+            <div class="composer-bar">
+              <div class="composer-left">
+                <select id="kind-select" class="compact-select" aria-label="Message kind" title="chat: message | request: ask action | status: update | lock/unlock: claim/release resource | ack: confirm">
+                  <option value="chat">Chat</option>
+                  <option value="request">Request</option>
+                  <option value="status">Status</option>
+                  <option value="lock">Lock resource</option>
+                  <option value="unlock">Unlock resource</option>
+                  <option value="ack">Ack</option>
+                </select>
+                <span id="channel-target-badge" class="channel-target-badge hidden">#general</span>
+                <input id="channel-input" type="hidden" value="general">
+              </div>
+              <div class="composer-right">
+                <label class="sender-inline" title="Identity used when sending">
+                  <span>As</span>
+                  <select id="sender-select" class="compact-select" aria-label="Send as session"></select>
+                </label>
+                <button id="send-btn" type="submit" class="btn btn-primary btn-send">Send</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="register-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="register-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="register-modal-title">Register Session</h3>
+        <button id="close-register-btn" type="button" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <form id="register-form" autocomplete="off">
+        <label for="reg-vendor">Vendor</label>
+        <input id="reg-vendor" type="text" placeholder="claude, antigravity, gemini, codex…" required maxlength="32">
+
+        <label for="reg-project">Project</label>
+        <input id="reg-project" type="text" placeholder="Project-A, Project-B…" required maxlength="64">
+
+        <label for="reg-name">Session Name</label>
+        <input id="reg-name" type="text" placeholder="Worker - Review" required maxlength="120">
+
+        <label for="reg-handle">Custom Handle (optional)</label>
+        <input id="reg-handle" type="text" placeholder="claude/project-a/worker-one" maxlength="128">
+
+        <label for="reg-status">Status</label>
+        <select id="reg-status">
+          <option value="online">online</option>
+          <option value="idle">idle</option>
+          <option value="busy">busy</option>
+          <option value="offline">offline</option>
+        </select>
+
+        <p id="register-error" class="error-text hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button id="cancel-register-btn" type="button" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="channel-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="channel-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="channel-modal-title">Open Channel</h3>
+        <button id="close-channel-btn" type="button" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <form id="channel-form" autocomplete="off">
+        <label for="new-channel-name">Channel Name</label>
+        <input id="new-channel-name" type="text" placeholder="project-b, releases, docker…" required maxlength="48">
+        <p id="channel-error" class="error-text hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button id="cancel-channel-btn" type="button" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Open</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
